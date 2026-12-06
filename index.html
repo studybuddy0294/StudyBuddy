@@ -1,1 +1,174 @@
-<h1>Study Buddy</h1>
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5c63">
+<title>اسٹڈی بڈی</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Nastaliq+Urdu:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f4;--ink:#12262b;--teal:#0f5c63;--sand:#f1b24a;--card:#fff;--soft:#d6e5e8;--err:#b3261e}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.9 "Noto Naskh Arabic",system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.hide{display:none!important}
+.brand{font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic",serif;font-weight:600;line-height:2.2}
+/* login */
+#login{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:420px;margin:0 auto}
+#login h1{font-size:2.2rem;margin:0;color:var(--teal)}
+#login p{margin:0 0 22px;color:#4a6269}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--soft);border-radius:14px;padding:10px 14px;outline:none}
+input:focus,textarea:focus{border-color:var(--teal)}
+#login input{margin-bottom:12px;direction:ltr;text-align:left}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px}
+.main{background:var(--teal);color:#fff;font-weight:600;padding:10px 18px;width:100%}
+.main:disabled{opacity:.6}
+.msg{color:var(--err);min-height:1.9em;margin-top:8px;font-size:.95rem}
+/* chat */
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:var(--teal);color:#fff}
+header .brand{font-size:1.25rem}
+header button{background:rgba(255,255,255,.18);color:#fff;padding:4px 14px;font-size:.9rem}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:var(--soft)}
+#chips button{flex:none;background:var(--card);color:var(--teal);border:2px solid var(--teal);padding:2px 14px;font-weight:600;font-size:.95rem}
+#log{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+.b{max-width:88%;padding:8px 14px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}
+.u{align-self:flex-start;background:var(--teal);color:#fff;border-end-start-radius:4px}
+.a{align-self:flex-end;background:var(--card);border:1px solid var(--soft);border-end-end-radius:4px}
+.a.err{border-color:var(--err);color:var(--err);font-size:.9rem}
+.a small{display:block;direction:ltr;text-align:left;opacity:.8;font-size:.75rem;line-height:1.4;margin-top:4px}
+.hint{align-self:center;text-align:center;color:#4a6269;padding:20px}
+#bar{display:flex;gap:8px;padding:10px 12px;background:var(--card);border-top:2px solid var(--soft)}
+#bar textarea{resize:none;height:48px;max-height:120px;padding:6px 14px}
+#bar button{flex:none;background:var(--sand);color:var(--ink);font-weight:600;padding:0 18px}
+#bar button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+
+<section id="login" class="hide">
+  <h1 class="brand">اسٹڈی بڈی</h1>
+  <p>آپ کا پڑھائی کا ساتھی۔ اپنی ای میل اور پاس ورڈ سے لاگ اِن کریں۔</p>
+  <input id="em" type="email" placeholder="ای میل" autocomplete="username">
+  <input id="pw" type="password" placeholder="پاس ورڈ" autocomplete="current-password">
+  <button id="go" class="main">لاگ اِن</button>
+  <div id="lm" class="msg"></div>
+</section>
+
+<section id="app" class="hide">
+  <header><span class="brand">اسٹڈی بڈی</span><button id="out">باہر نکلیں</button></header>
+  <div id="chips"></div>
+  <div id="log"><div class="hint">کوئی بھی سوال پوچھیں، یا اوپر سے کوئی بٹن چنیں۔</div></div>
+  <div id="bar">
+    <textarea id="q" rows="1" placeholder="اپنا سوال لکھیں…"></textarea>
+    <button id="send">بھیجیں</button>
+  </div>
+</section>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+import {getAI,getGenerativeModel,GoogleAIBackend} from "https://www.gstatic.com/firebasejs/12.5.0/firebase-ai.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyCRAzvnjiiCZUeagl6kThDYDhPQj2VyRM0",
+  authDomain:"study-buddy-83790.firebaseapp.com",
+  projectId:"study-buddy-83790",
+  storageBucket:"study-buddy-83790.firebasestorage.app",
+  messagingSenderId:"511258585416",
+  appId:"1:511258585416:web:e65306f04a0afb9d1feb7d"
+});
+const auth=getAuth(app);
+const ai=getAI(app,{backend:new GoogleAIBackend()});
+
+// اگر کوئی ماڈل بند ہو جائے تو اگلا خود آزمایا جاتا ہے
+const MODELS=["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-3-flash-preview"];
+const SYS=`You are "Study Buddy", a friendly study companion for students in Pakistan.
+Reply in Urdu script (اردو) unless the student writes in English; then reply in English. Never use Roman Urdu or Hindi script.
+Keep answers short, clear and simple, like a kind teacher. Use small steps.
+Quiz: ask ONE question at a time, wait for the answer, then say if it is right and explain briefly.
+Explain simply: use everyday examples. Summary: short bullet points. Flashcards: Question / Answer pairs.
+If you are not sure about something, say so honestly. Do not make up facts.`;
+
+const $=id=>document.getElementById(id);
+let history=[],busy=false;
+
+const CHIPS=[
+  ["کوئز","مجھ سے ایک وقت میں ایک سوال کا کوئز لو۔ موضوع: "],
+  ["آسان وضاحت","مجھے یہ آسان الفاظ میں سمجھاؤ: "],
+  ["خلاصہ","اس کا مختصر خلاصہ بناؤ: "],
+  ["فلیش کارڈز","اس موضوع کے فلیش کارڈز بناؤ (سوال / جواب): "]
+];
+$("chips").innerHTML="";
+for(const [t,p] of CHIPS){
+  const b=document.createElement("button");b.textContent=t;
+  b.onclick=()=>{$("q").value=p;$("q").focus()};
+  $("chips").append(b);
+}
+
+const authErr=c=>({
+  "auth/invalid-credential":"ای میل یا پاس ورڈ غلط ہے۔",
+  "auth/invalid-email":"ای میل صحیح نہیں لکھی۔",
+  "auth/too-many-requests":"بہت زیادہ کوششیں ہو گئیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  "auth/network-request-failed":"انٹرنیٹ چیک کریں۔"
+}[c]||"لاگ اِن نہیں ہو سکا۔ دوبارہ کوشش کریں۔");
+
+onAuthStateChanged(auth,u=>{
+  $("login").classList.toggle("hide",!!u);
+  $("app").classList.toggle("hide",!u);
+  if(!u){history=[]}
+});
+
+$("go").onclick=async()=>{
+  $("lm").textContent="";$("go").disabled=true;
+  try{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}
+  catch(e){$("lm").textContent=authErr(e.code)}
+  $("go").disabled=false;
+};
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("out").onclick=()=>signOut(auth);
+
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function bubble(cls,html){
+  const h=$("log").querySelector(".hint");if(h)h.remove();
+  const d=document.createElement("div");d.className="b "+cls;d.innerHTML=html;
+  $("log").append(d);$("log").scrollTop=$("log").scrollHeight;return d;
+}
+const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+
+async function ask(text){
+  let last;
+  for(const name of MODELS){
+    try{
+      const model=getGenerativeModel(ai,{model:name,systemInstruction:SYS});
+      const chat=model.startChat({history});
+      const r=await chat.sendMessage(text);
+      const out=r.response.text();
+      history.push({role:"user",parts:[{text}]},{role:"model",parts:[{text:out}]});
+      return out;
+    }catch(e){
+      last=e;
+      if(!/not found|404|no longer|deprecated|not supported/i.test(String(e.message)))throw e;
+    }
+  }
+  throw last;
+}
+
+async function send(){
+  const text=$("q").value.trim();
+  if(!text||busy)return;
+  busy=true;$("send").disabled=true;$("q").value="";
+  bubble("u",fmt(text));
+  const w=bubble("a","سوچ رہا ہوں…");
+  try{w.innerHTML=fmt(await ask(text))}
+  catch(e){
+    w.className="b a err";
+    w.innerHTML="جواب نہیں آ سکا۔ انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔ اگر مسئلہ رہے تو نیچے لکھا پیغام اسکرین شاٹ میں بھیج دیں۔<small>"+esc(String(e.message||e)).slice(0,300)+"</small>";
+  }
+  busy=false;$("send").disabled=false;$("log").scrollTop=$("log").scrollHeight;
+}
+$("send").onclick=send;
+</script>
+</body>
+</html>
